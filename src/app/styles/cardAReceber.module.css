@@ -1,0 +1,62 @@
+/* Saldo + a receber lado a lado */
+.linha {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: stretch;
+}
+
+.linha > * {
+  min-width: 0; /* evita o valor estourar a coluna */
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 20px;
+  border-radius: 16px;
+  border: 1px solid #e5dfd0;
+  border-left: 4px solid var(--mireis-dourado, #c6a15b);
+  background: var(--mireis-creme, #faf6ea);
+  color: var(--mireis-grafite, #2b2b2b);
+  text-decoration: none;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.card:hover,
+.card:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(23, 76, 60, 0.12);
+}
+
+.card:focus-visible {
+  outline: 2px solid var(--mireis-verde, #174c3c);
+  outline-offset: 2px;
+}
+
+.titulo {
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+
+.valor {
+  font-size: clamp(1.25rem, 4.5vw, 1.9rem);
+  line-height: 1.1;
+  color: var(--mireis-verde, #174c3c);
+  overflow-wrap: anywhere;
+}
+
+.acesso {
+  font-size: 0.85rem;
+  color: var(--mireis-dourado, #c6a15b);
+}
+
+@media (max-width: 520px) {
+  .linha {
+    grid-template-columns: 1fr;
+  }
+}
