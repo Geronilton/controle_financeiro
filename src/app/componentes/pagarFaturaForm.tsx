@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useActionState } from "react";
@@ -6,6 +5,7 @@ import { useActionState } from "react";
 import {
   Pagar_fatura,
   Pagar_itens_fatura,
+  type RespostaPagamento,
 } from "@/app/actions/lancamento";
 
 import styles from "@/app/styles/faturaParticipante.module.css";
@@ -47,39 +47,43 @@ export default function PagarFaturaForm({
     FormData
   >(
     async (_estadoAnterior, formData) => {
+      const executar = (): Promise<RespostaPagamento> =>
+        formData.get("acao") === "SELECIONADOS"
+          ? Pagar_itens_fatura(participanteId, formData)
+          : Pagar_fatura(participanteId, formData);
+
       try {
-        const acao = formData.get("acao");
+        let resultado = await executar();
 
-        if (acao === "SELECIONADOS") {
-          const resultado = await Pagar_itens_fatura(
-            participanteId,
-            formData
-          );
+        // O pagamento mexe no saldo: pergunta e, se aceitar, reenvia confirmado
+        if ("confirmar" in resultado) {
+          if (!window.confirm(resultado.confirmar)) return null;
 
-          if (resultado.sucesso) {
-            onPagamentoSucesso();
-          }
-
-          return resultado;
+          formData.set("confirmado", "1");
+          resultado = await executar();
         }
 
-        const resultado = await Pagar_fatura(
-          participanteId,
-          formData
-        );
+        if ("erro" in resultado) {
+          return { sucesso: false, mensagem: resultado.erro };
+        }
+
+        if ("confirmar" in resultado) {
+          return { sucesso: false, mensagem: "Pagamento não confirmado." };
+        }
 
         if (resultado.sucesso) {
           onPagamentoSucesso();
         }
 
-        return resultado;
-      } catch (error) {
+        return {
+          sucesso: resultado.sucesso,
+          mensagem: resultado.mensagem,
+        };
+      } catch {
+        // Em produção o Next esconde o texto de erros lançados no servidor
         return {
           sucesso: false,
-          mensagem:
-            error instanceof Error
-              ? error.message
-              : "Erro ao pagar a fatura.",
+          mensagem: "Não foi possível pagar a fatura. Tente novamente.",
         };
       }
     },
@@ -187,4 +191,3 @@ export default function PagarFaturaForm({
     </>
   );
 }
-

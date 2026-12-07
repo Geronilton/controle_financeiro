@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import SeletorPeriodo from "./seletorPeriodo";
 import styles from "../styles/seletorFatura.module.css";
 
 type Participante = {
@@ -22,21 +23,6 @@ type Props = {
   ano: number;
 };
 
-const meses = [
-  "Janeiro",
-  "Fevereiro",
-  "Março",
-  "Abril",
-  "Maio",
-  "Junho",
-  "Julho",
-  "Agosto",
-  "Setembro",
-  "Outubro",
-  "Novembro",
-  "Dezembro",
-];
-
 export default function SeletorFatura({
   participantes,
   participanteSelecionado,
@@ -47,15 +33,8 @@ export default function SeletorFatura({
 }: Props) {
   const router = useRouter();
 
-  // Único ponto de navegação: mantém os demais parâmetros da URL
-  function navegar(
-    novos: Partial<{
-      participante: string;
-      conta: string;
-      mes: number;
-      ano: number;
-    }>
-  ) {
+  // Navegação de conta e participante: mantém mês e ano na URL
+  function navegar(novos: Partial<{ participante: string; conta: string }>) {
     const params = new URLSearchParams({
       participante: participanteSelecionado,
       conta: contaSelecionada,
@@ -70,41 +49,23 @@ export default function SeletorFatura({
     router.push(`/fatura?${params.toString()}`);
   }
 
-  function alterarParticipante(participante: string) {
-    navegar({ participante });
-  }
-
-  function alterarMes(novoMes: number, novoAno: number) {
-    navegar({ mes: novoMes, ano: novoAno });
-  }
-
-  function mesAnterior() {
-    if (mes === 1) {
-      alterarMes(12, ano - 1);
-    } else {
-      alterarMes(mes - 1, ano);
-    }
-  }
-
-  function proximoMes() {
-    if (mes === 12) {
-      alterarMes(1, ano + 1);
-    } else {
-      alterarMes(mes + 1, ano);
-    }
-  }
-
   return (
     <div className={styles.seletor}>
-      {/* CONTAS */}
+      {/* CONTAS (clicar na conta ativa volta para todas) */}
 
       <div className={styles.participantes}>
-
         {contas.map((conta) => (
           <button
             key={conta.id}
             type="button"
-            onClick={() => navegar({ conta: conta.id.toString() })}
+            onClick={() =>
+              navegar({
+                conta:
+                  contaSelecionada === conta.id.toString()
+                    ? "todas"
+                    : conta.id.toString(),
+              })
+            }
             className={
               contaSelecionada === conta.id.toString()
                 ? styles.participanteAtivo
@@ -121,7 +82,7 @@ export default function SeletorFatura({
       <div className={styles.participantes}>
         <button
           type="button"
-          onClick={() => alterarParticipante("todos")}
+          onClick={() => navegar({ participante: "todos" })}
           className={
             participanteSelecionado === "todos"
               ? styles.participanteAtivo
@@ -135,7 +96,9 @@ export default function SeletorFatura({
           <button
             key={participante.id}
             type="button"
-            onClick={() => alterarParticipante(participante.id.toString())}
+            onClick={() =>
+              navegar({ participante: participante.id.toString() })
+            }
             className={
               participanteSelecionado === participante.id.toString()
                 ? styles.participanteAtivo
@@ -147,49 +110,17 @@ export default function SeletorFatura({
         ))}
       </div>
 
-      {/* MESES */}
+      {/* MESES E ANO */}
 
-      <div className={styles.mesesContainer}>
-        <button
-          type="button"
-          onClick={mesAnterior}
-          className={styles.navegar}
-          aria-label="Mês anterior"
-        >
-          ←
-        </button>
-
-        <div className={styles.meses}>
-          {meses.map((nomeMes, index) => {
-            const numeroMes = index + 1;
-            const ativo = numeroMes === mes;
-
-            return (
-              <button
-                key={numeroMes}
-                type="button"
-                onClick={() => alterarMes(numeroMes, ano)}
-                className={ativo ? styles.mesAtivo : styles.mes}
-              >
-                {nomeMes}
-              </button>
-            );
-          })}
-        </div>
-
-        <button
-          type="button"
-          onClick={proximoMes}
-          className={styles.navegar}
-          aria-label="Próximo mês"
-        >
-          →
-        </button>
-      </div>
-
-      <div className={styles.ano}>
-        <span> {ano}</span>
-      </div>
+      <SeletorPeriodo
+        mes={mes}
+        ano={ano}
+        rota="/fatura"
+        parametros={{
+          participante: participanteSelecionado,
+          conta: contaSelecionada,
+        }}
+      />
     </div>
   );
 }
