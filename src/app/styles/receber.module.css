@@ -4,6 +4,20 @@
     padding: 24px 16px;
 }
 
+.container header h1 {
+  margin: 0;
+  color: var(--mireis-texto);
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.container header p {
+  margin: 7px 0 0;
+  color: var(--mireis-texto-secundario);
+  font-size: 14px;
+  margin: 7px;
+}
+
 .seletorMes {
     display: flex;
     align-items: center;
