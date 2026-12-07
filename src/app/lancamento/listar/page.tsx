@@ -1,13 +1,10 @@
 import Link from "next/link";
-import {
-  Listar_lancamento,
-  Excluir_lancamento,
-  Pausar_recorrencia,
-} from "@/app/actions/lancamento";
+import { Listar_lancamento } from "@/app/actions/lancamento";
 import styles from "@/app/styles/listarLancamento.module.css";
 import { exigirUsuarioId } from "@/app/lib/auth";
 import { formatarData } from "@/app/lib/formatarData";
 import BotaoExcluirLancamento from "../componentes/botãoExcluirLancamento";
+import BotaoPausarRecorrencia from "../componentes/botaoPausarRecorrencia";
 
 type Props = {
   limite?: number;
@@ -128,31 +125,20 @@ export default async function ListarLancamento({
               </div>
 
               <div className={styles.acoes}>
+                {/* Toda edição, inclusive de recorrência, é feita no lançamento */}
                 <Link
-                  href={
-                    recorrente
-                      ? `/lancamento/recorrencia/${lancamento.recorrenciaId}`
-                      : `/lancamento/${lancamento.id}`
-                  }
+                  href={`/lancamento/${lancamento.id}`}
                   className={styles.editar}
                 >
                   Editar
                 </Link>
 
                 {recorrente ? (
-                  <form
-                    action={Pausar_recorrencia.bind(
-                      null,
-                      lancamento.recorrenciaId!
-                    )}
-                  >
-                    <button
-                      type="submit"
-                      className={styles.apagar}
-                    >
-                      Pausar
-                    </button>
-                  </form>
+                  <BotaoPausarRecorrencia
+                    recorrenciaId={lancamento.recorrenciaId!}
+                    acao="pausar"
+                    className={styles.apagar}
+                  />
                 ) : (
                  <BotaoExcluirLancamento
                   id={lancamento.id}

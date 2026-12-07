@@ -25,11 +25,29 @@ export default async function EditarLancamento({
         id: Number(id),
         usuarioId
       },
+      include: {
+        recorrencia: {
+          select: {
+            contaFinanceiraId: true,
+            periodicidade: true,
+          },
+        },
+      },
     });
 
   if (!lancamento) {
     return <div>Lançamento não encontrado.</div>;
   }
+
+  const contaFinanceiraId =
+    lancamento.contaFinanceiraId ??
+    lancamento.recorrencia?.contaFinanceiraId ??
+    null;
+
+  const periodicidade =
+    lancamento.periodicidade ??
+    lancamento.recorrencia?.periodicidade ??
+    undefined;
 
   const categorias =
     await prisma.categoria.findMany({
@@ -92,7 +110,8 @@ export default async function EditarLancamento({
       categorias={categorias}
       participantes={participantes}
       contasFinanceiras={contasFinanceiras}
-      contaFinanceiraId={lancamento.contaFinanceiraId}
+      contaFinanceiraId={contaFinanceiraId}
+      periodicidade={periodicidade}
       modoEdicao
     />
   );

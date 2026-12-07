@@ -1,6 +1,7 @@
-import { Ativar_recorrencia, Listar_recorrencias, Pausar_recorrencia } from "@/app/actions/lancamento";
+import { Listar_recorrencias } from "@/app/actions/lancamento";
 import styles from "@/app/styles/listagem.module.css";
 import { formatarData } from "../lib/formatarData";
+import BotaoPausarRecorrencia from "@/app/lancamento/componentes/botaoPausarRecorrencia";
 
 export default async function ListarRecorrencias() {
   const recorrencias = await Listar_recorrencias();
@@ -68,35 +69,19 @@ export default async function ListarRecorrencias() {
                   </td>
 
                   <td>
-                 <div className={styles.acoes}>
+                    <div className={styles.acoes}>
                       {recorrencia.ativo ? (
-                        <form
-                          action={Pausar_recorrencia.bind(
-                            null,
-                            recorrencia.id
-                          )}
-                        >
-                          <button
-                            type="submit"
-                            className={styles.deleteButton}
-                          >
-                            Pausar
-                          </button>
-                        </form>
+                        <BotaoPausarRecorrencia
+                          recorrenciaId={recorrencia.id}
+                          acao="pausar"
+                          className={styles.deleteButton}
+                        />
                       ) : (
-                        <form
-                          action={Ativar_recorrencia.bind(
-                            null,
-                            recorrencia.id
-                          )}
-                        >
-                          <button
-                            type="submit"
-                            className={styles.editButton}
-                          >
-                            Ativar
-                          </button>
-                        </form>
+                        <BotaoPausarRecorrencia
+                          recorrenciaId={recorrencia.id}
+                          acao="ativar"
+                          className={styles.editButton}
+                        />
                       )}
                     </div>
                   </td>
