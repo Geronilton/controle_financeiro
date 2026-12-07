@@ -1,7 +1,9 @@
 import Link from "next/link";
 import styles from "@/app/styles/home.module.css";
+import receberStyles from "@/app/styles/cardAReceber.module.css";
 import ContasParticipantes from "./componentes/contasParticipante";
 import FaturaParticipante from "./componentes/faturaParticipante";
+import CardAReceber from "@/app/componentes/cardAReceber";
 import { Dados_dashboard, Processar_recorrencias } from "./actions/lancamento";
 import { prisma } from "./lib/prisma";
 import { obterUsuarioId } from "./lib/auth";
@@ -56,30 +58,36 @@ export default async function Home({
 
 
   const hoje = new Date();
-  const nomeMesAtual = hoje.toLocaleDateString("pt-BR", { month: "long" });
+  const nomeMesAtual = hoje.toLocaleDateString("pt-BR", {
+    month: "long",
+    timeZone: "UTC",
+  });
   const nomeMesFormatado = nomeMesAtual.charAt(0).toUpperCase() + nomeMesAtual.slice(1);
 
   return (
     <main className={styles.container}>
 
-
-
       {/* RESUMO */}
 
       <section className={styles.resumo}>
 
-        <div className={styles.saldoCard}>
-          <span>Saldo atual</span>
+        {/* Saldo e a receber lado a lado (empilham no celular) */}
+        <div className={receberStyles.linha}>
+          <div className={styles.saldoCard}>
+            <span>Saldo atual</span>
 
-          <strong>
-            R${" "}
-            {dados.saldo.toLocaleString(
-              "pt-BR",
-              {
-                minimumFractionDigits: 2,
-              }
-            )}
-          </strong>
+            <strong>
+              R${" "}
+              {dados.saldo.toLocaleString(
+                "pt-BR",
+                {
+                  minimumFractionDigits: 2,
+                }
+              )}
+            </strong>
+          </div>
+
+          <CardAReceber total={dados.totalAReceber} />
         </div>
 
 
@@ -167,8 +175,8 @@ export default async function Home({
         <FaturaParticipante
           participanteId={participante.id}
           participanteNome={participante.nome}
-          mes={hoje.getMonth() + 1}
-          ano={hoje.getFullYear()}
+          mes={hoje.getUTCMonth() + 1}
+          ano={hoje.getUTCFullYear()}
           mostrarAcesso={true}
         />
       )}
