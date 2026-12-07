@@ -64,8 +64,6 @@ export default async function Fatura({ searchParams }: Props) {
       <main className={styles.container}>
         <header className={styles.header}>
           <div>
-            <span className={styles.eyebrow}>CONTROLE FINANCEIRO</span>
-
             <h1>Faturas</h1>
 
             <p>Acompanhe os gastos por participante e por mês.</p>

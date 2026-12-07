@@ -1,5 +1,5 @@
 import { prisma } from "@/app/lib/prisma";
-import { Editar_recorrencia } from "@/app/actions/lancamento";
+import { Editar_lancamento } from "@/app/actions/lancamento";
 import LancamentoForm from "../../componentes/lancamentoForm";
 import { exigirUsuarioId } from "@/app/lib/auth";
 import { Listar_contas_financeiras } from "@/app/actions/contaFinanceira";
@@ -91,7 +91,7 @@ export default async function EditarRecorrencia({
 
   return (
     <LancamentoForm
-      action={Editar_recorrencia.bind(
+      action={Editar_lancamento.bind(
         null,
         recorrencia.id
       )}
@@ -139,8 +139,6 @@ export default async function EditarRecorrencia({
       contasFinanceiras={contasFinanceiras}
 
       modoEdicao
-
-      modoRecorrencia
     />
   );
 }

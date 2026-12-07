@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import Styles from "../novo/page.module.css";
 import ParcelamentoRecorrencia from "./ParcelamentoRecorrencia";
 import ValorLancamento from "./ValorLancamento";
-import { calcularVencimento } from "../../lib/vencimento"; 
+import { calcularVencimento } from "../../lib/vencimento";
 import { ResultadoAcao } from "@/app/lib/erroNegocio";
 
 type Categoria = {
@@ -24,6 +24,10 @@ type ContaFinanceira = {
   diaFechamento: number | null;
   diaVencimento: number | null;
 };
+
+// A action devolve `confirmar` quando a operação vai mexer no saldo
+// e o usuário ainda não confirmou.
+type Resultado = ResultadoAcao & { confirmar?: string };
 
 type Props = {
   action: (formData: FormData) => Promise<unknown>;
@@ -47,7 +51,6 @@ type Props = {
   contasFinanceiras: ContaFinanceira[];
 
   modoEdicao?: boolean;
-  modoRecorrencia?: boolean;
 };
 
 const FORMAS_QUE_EXIGEM_VENCIMENTO = ["CARTAO"];
@@ -77,7 +80,6 @@ export default function LancamentoForm({
   participantes,
   contasFinanceiras,
   modoEdicao = false,
-  modoRecorrencia = false,
 }: Props) {
   const participanteEu = participantes.find(
     (participante) => participante.nome === "Eu"
@@ -99,14 +101,13 @@ export default function LancamentoForm({
   );
 
   const exigeVencimento =
-    modoRecorrencia ||
     Recorrente ||
-    (tipoInicial === "SAIDA" &&
-      FORMAS_QUE_EXIGEM_VENCIMENTO.includes(formaPagamentoAtual));
+    FORMAS_QUE_EXIGEM_VENCIMENTO.includes(formaPagamentoAtual);
   const nomeContaAtual =
   contasFinanceiras.find((c) => c.id.toString() === contaId)?.nome ?? "";
 
-  function atualizarVencimento(novaContaId: string, novaData: string) {
+function atualizarVencimento(novaContaId: string, novaData: string) {
+  if (modoEdicao) return;
     const conta = contasFinanceiras.find(
       (c) => c.id.toString() === novaContaId
     );
@@ -141,29 +142,38 @@ export default function LancamentoForm({
       atualizarVencimento(contaId, dataMovimentacao);
     }
   }
-const [erro, setErro] = useState<string | null>(null);
-const [enviando, startTransition] = useTransition();
-function enviar(e: React.FormEvent<HTMLFormElement>) {
-  e.preventDefault();
-  const formData = new FormData(e.currentTarget);
-  setErro(null);
 
-  startTransition(async () => {
-    const resultado = (await action(formData)) as ResultadoAcao | undefined;
-    if (resultado?.erro) setErro(resultado.erro);
-  });
-}
+  const [erro, setErro] = useState<string | null>(null);
+  const [enviando, startTransition] = useTransition();
+
+  function enviar(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    setErro(null);
+
+    startTransition(async () => {
+      let resultado = (await action(formData)) as Resultado | undefined;
+
+      if (resultado?.confirmar) {
+        if (!window.confirm(resultado.confirmar)) return;
+
+        formData.set("confirmado", "1");
+        resultado = (await action(formData)) as Resultado | undefined;
+      }
+
+      if (resultado?.erro) setErro(resultado.erro);
+    });
+  }
+
   return (
     <div className={Styles.container}>
       <div className={Styles.card}>
         <h2>
-          {modoRecorrencia
-            ? "Editar recorrência"
-            : modoEdicao
-              ? "Editar lançamento"
-              : tipoInicial === "SAIDA"
-                ? "Lançar dívida"
-                : "Lançar entrada"}
+          {modoEdicao
+            ? "Editar lançamento"
+            : tipoInicial === "SAIDA"
+              ? "Lançar dívida"
+              : "Lançar entrada"}
         </h2>
 
         <form onSubmit={enviar} className={Styles.formulario}>
@@ -188,9 +198,9 @@ function enviar(e: React.FormEvent<HTMLFormElement>) {
             statusInicial={status}
             onFormaPagamentoChange={handleFormaPagamentoChange}
           />
-          
+
           {/* CONTA FINANCEIRA (toda entrada e toda saída) */}
-          {modoEdicao || modoRecorrencia ? (
+          {modoEdicao && contaFinanceiraId && !Recorrente ? (
             <>
               <label htmlFor="contaFinanceiraNome">Conta financeira</label>
               <input
@@ -224,7 +234,7 @@ function enviar(e: React.FormEvent<HTMLFormElement>) {
           {/* PARCELAMENTO / RECORRÊNCIA */}
           <ParcelamentoRecorrencia
             onRecorrenteChange={setRecorrente}
-            recorrenteInicial={modoRecorrencia || !!periodicidade}
+            recorrenteInicial={!!periodicidade}
             periodicidadeInicial={periodicidade ?? ""}
           />
 
@@ -243,7 +253,7 @@ function enviar(e: React.FormEvent<HTMLFormElement>) {
           {exigeVencimento && (
             <>
               <label htmlFor="dataVencimento">Data de vencimento</label>
-              {modoEdicao ? (
+              {modoEdicao && contaFinanceiraId && !Recorrente ? (
                 <>
                   <input
                     id="dataVencimento"
@@ -308,7 +318,7 @@ function enviar(e: React.FormEvent<HTMLFormElement>) {
             <button type="submit" disabled={enviando}>
               {enviando
                 ? "Salvando..."
-                : modoEdicao || modoRecorrencia
+                : modoEdicao
                   ? "Salvar alterações"
                   : tipoInicial === "SAIDA"
                     ? "Registrar dívida"
