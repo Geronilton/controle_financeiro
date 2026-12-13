@@ -1,7 +1,13 @@
+"use client";
+
+import { useActionState } from "react";
+import Link from "next/link";
 import { Login_usuario } from "@/app/actions/usuario";
 import styles from "./page.module.css";
 
 export default function LoginPage() {
+  const [estado, formAction, pendente] = useActionState(Login_usuario, null);
+
   return (
     <main className={styles.container}>
       <div className={styles.card}>
@@ -18,7 +24,7 @@ export default function LoginPage() {
         </div>
 
         <form
-          action={Login_usuario}
+          action={formAction}
           className={styles.formulario}
         >
           <div className={styles.campo}>
@@ -32,6 +38,7 @@ export default function LoginPage() {
               type="email"
               placeholder="seu@email.com"
               autoComplete="email"
+              defaultValue={estado?.email}
               required
             />
           </div>
@@ -51,15 +58,31 @@ export default function LoginPage() {
             />
           </div>
 
+          {estado?.erro && (
+            <p role="alert" className={styles.erro}>
+              {estado.erro}
+            </p>
+          )}
+
           <button
             type="submit"
             className={styles.botao}
+            disabled={pendente}
           >
-            Entrar
+            {pendente ? "Entrando..." : "Entrar"}
           </button>
-
-          
         </form>
+
+        <div className={styles.cadastro}>
+          <span>Ainda não tem conta?</span>
+
+          <Link
+            href="/usuario/cadastro"
+            className={styles.botaoSecundario}
+          >
+            Criar conta
+          </Link>
+        </div>
       </div>
     </main>
   );
