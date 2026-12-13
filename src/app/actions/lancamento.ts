@@ -120,14 +120,6 @@ function revalidarTelas() {
   for (const tela of TELAS_FINANCEIRAS) revalidatePath(tela);
 }
 
-async function usuarioAutenticado(): Promise<number> {
-  const usuarioId = await exigirUsuarioId();
-  if (usuarioId === null) {
-    throw new Error("Usuário não autenticado.");
-  }
-  return usuarioId;
-}
-
 // Período do mês em UTC: [inicio, fim)
 function periodoDoMes(mes: number, ano: number) {
   return {
@@ -454,7 +446,7 @@ async function definirRecorrenciaAtiva(
   id: number,
   ativo: boolean
 ): Promise<ResultadoAcao> {
-  const usuarioId = await usuarioAutenticado();
+  const usuarioId = await exigirUsuarioId();
 
   const { count } = await prisma.recorrencia.updateMany({
     where: { id, usuarioId },
@@ -475,7 +467,7 @@ async function definirRecorrenciaAtiva(
 // ============================================================================
 
 export async function Dados_dashboard() {
-  const usuarioId = await usuarioAutenticado();
+  const usuarioId = await exigirUsuarioId();
 
   const agora = new Date();
   const { inicio: inicioMes, fim: fimMes } = periodoDoMes(
@@ -606,7 +598,7 @@ export async function Dados_dashboard() {
 export async function Novo_lancamento(
   formData: FormData
 ): Promise<ResultadoConfirmavel> {
-  const usuarioId = await usuarioAutenticado();
+  const usuarioId = await exigirUsuarioId();
   const jaConfirmado = confirmacaoDada(formData);
 
   try {
@@ -679,7 +671,7 @@ function filtroTipo(tipo?: string) {
 }
 
 export async function Listar_lancamento(limite?: number, tipo?: string) {
-  const usuarioId = await usuarioAutenticado();
+  const usuarioId = await exigirUsuarioId();
 
   return await prisma.lancamento.findMany({
     where: { usuarioId, ...filtroTipo(tipo) },
@@ -691,7 +683,7 @@ export async function Listar_lancamento(limite?: number, tipo?: string) {
 }
 
 export async function Listar_recorrencias(limite?: number, tipo?: string) {
-  const usuarioId = await usuarioAutenticado();
+  const usuarioId = await exigirUsuarioId();
 
   return await prisma.recorrencia.findMany({
     where: { usuarioId, ...filtroTipo(tipo) },
@@ -706,7 +698,7 @@ export async function Listar_recorrencias(limite?: number, tipo?: string) {
 }
 
 export async function Excluir_lancamento(id: number): Promise<ResultadoAcao> {
-  const usuarioId = await usuarioAutenticado();
+  const usuarioId = await exigirUsuarioId();
 
   try {
     await prisma.$transaction(async (tx) => {
@@ -769,7 +761,7 @@ export async function Editar_lancamento(
   id: number,
   formData: FormData
 ): Promise<ResultadoConfirmavel> {
-  const usuarioId = await usuarioAutenticado();
+  const usuarioId = await exigirUsuarioId();
   const jaConfirmado = confirmacaoDada(formData);
 
   try {
@@ -980,7 +972,7 @@ export async function Ativar_recorrencia(id: number): Promise<ResultadoAcao> {
 }
 
 export async function Processar_recorrencias() {
-  const usuarioId = await usuarioAutenticado();
+  const usuarioId = await exigirUsuarioId();
 
   const limiteAntecipacao = somarDias(new Date(), 10);
 
@@ -1102,7 +1094,7 @@ async function pagarFatura(
   formData: FormData,
   jaConfirmado: boolean
 ) {
-  const usuarioId = await usuarioAutenticado();
+  const usuarioId = await exigirUsuarioId();
 
   const contaFinanceiraId = Number(formData.get("contaFinanceiraId"));
   const mes = Number(formData.get("mes"));
@@ -1193,7 +1185,7 @@ async function pagarItensFatura(
   formData: FormData,
   jaConfirmado: boolean
 ) {
-  const usuarioId = await usuarioAutenticado();
+  const usuarioId = await exigirUsuarioId();
 
   const contaFinanceiraId = Number(formData.get("contaFinanceiraId"));
 
@@ -1306,7 +1298,7 @@ async function pagarItensFatura(
 // ============================================================================
 
 export async function Listar_a_receber(mes: number, ano: number) {
-  const usuarioId = await usuarioAutenticado();
+  const usuarioId = await exigirUsuarioId();
 
   const { inicio, fim } = periodoDoMes(mes, ano);
 
@@ -1381,7 +1373,7 @@ export async function Confirmar_recebimento(
   tipo: "parcela" | "lancamento",
   id: number
 ) {
-  const usuarioId = await usuarioAutenticado();
+  const usuarioId = await exigirUsuarioId();
   const agora = new Date();
 
   try {

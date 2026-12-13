@@ -2,6 +2,7 @@ import "server-only";
 
 import crypto from "crypto";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 
 const COOKIE_NAME = "sessao";
 const SESSION_DURATION = 60 * 60 * 24 * 7;
@@ -113,9 +114,8 @@ export async function exigirUsuarioId(): Promise<number> {
   const usuarioId = await obterUsuarioId();
 
   if (usuarioId === null) {
-    throw new Error("Usuário não autenticado.");
+    redirect("/usuario/login");
   }
-
   return usuarioId;
 }
 
