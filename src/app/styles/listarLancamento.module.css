@@ -209,3 +209,38 @@
     gap: 16px;
   }
 }
+
+.abas {
+  display: flex;
+  gap: 8px;
+  margin: 16px 0;
+  border-bottom: 1px solid #e5dfd0;
+}
+
+.aba,
+.abaAtiva {
+  padding: 10px 18px;
+  border-radius: 10px 10px 0 0;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--mireis-grafite, #2b2b2b);
+}
+
+.aba {
+  opacity: 0.7;
+}
+
+.aba:hover {
+  opacity: 1;
+  background: rgba(23, 76, 60, 0.08);
+}
+
+.abaAtiva {
+  color: #fff;
+  background: var(--mireis-verde, #174c3c);
+}
+
+.vazio {
+  margin-top: 24px;
+  opacity: 0.7;
+}

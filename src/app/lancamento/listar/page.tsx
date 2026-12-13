@@ -7,19 +7,28 @@ import BotaoExcluirLancamento from "../componentes/botãoExcluirLancamento";
 import BotaoPausarRecorrencia from "../componentes/botaoPausarRecorrencia";
 
 type Props = {
-  limite?: number;
+  searchParams: Promise<{
+    tipo?: string;
+  }>;
 };
 
+const ABAS = [
+  { tipo: "SAIDA", rotulo: "Saídas" },
+  { tipo: "ENTRADA", rotulo: "Entradas" },
+] as const;
+
 export default async function ListarLancamento({
-  limite,
+  searchParams,
 }: Props) {
 
   const usuarioId = await exigirUsuarioId();
-  const lancamentos = await Listar_lancamento();
+  const { tipo } = await searchParams;
 
-  const lancamentosExibidos = limite
-    ? lancamentos.slice(0, limite)
-    : lancamentos;
+  // "Saídas" é a aba padrão; qualquer valor diferente de ENTRADA cai nela
+const tipoAtivo =
+  tipo === "ENTRADA" || tipo === "SAIDA" ? tipo : undefined;
+
+const lancamentosExibidos = await Listar_lancamento(undefined, tipoAtivo);
 
   return (
     <section className={styles.container}>
@@ -27,11 +36,7 @@ export default async function ListarLancamento({
         <div>
           <h2>Lançamentos</h2>
 
-          <p>
-            {limite
-              ? "Movimentações mais recentes"
-              : "Movimentações financeiras"}
-          </p>
+          <p>Movimentações financeiras</p>
         </div>
 
         <span className={styles.total}>
@@ -39,6 +44,29 @@ export default async function ListarLancamento({
         </span>
       </div>
 
+    <nav className={styles.abas} aria-label="Tipo de lançamento">
+      {ABAS.map((aba) => {
+        const ativa = tipoAtivo === aba.tipo;
+
+        return (
+          <Link
+            key={aba.tipo}
+            href={ativa ? "/lancamento/listar" : `/lancamento/listar?tipo=${aba.tipo}`}
+            className={ativa ? styles.abaAtiva : styles.aba}
+            aria-current={ativa ? "page" : undefined}
+          >
+            {aba.rotulo}
+          </Link>
+        );
+      })}
+    </nav>
+
+    {lancamentosExibidos.length === 0 && (
+      <p className={styles.vazio}>
+        {tipoAtivo ? "Nenhum lançamento nesta aba." : "Nenhum lançamento."}
+      </p>
+    )}
+    
       <div className={styles.lista}>
         {lancamentosExibidos.map((lancamento) => {
           const recorrente = !!lancamento.recorrenciaId;

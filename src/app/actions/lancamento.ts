@@ -672,26 +672,35 @@ export async function Novo_lancamento(
   redirect("/lancamento/listar");
 }
 
-export async function Listar_lancamento(limite?: number) {
+function filtroTipo(tipo?: string) {
+  return tipo === TipoLancamento.ENTRADA || tipo === TipoLancamento.SAIDA
+    ? { tipo }
+    : {};
+}
+
+export async function Listar_lancamento(limite?: number, tipo?: string) {
   const usuarioId = await usuarioAutenticado();
 
   return await prisma.lancamento.findMany({
-    where: { usuarioId },
-    orderBy: { dataLancamento: "desc" },
+    where: { usuarioId, ...filtroTipo(tipo) },
+    // O id desempata lançamentos do mesmo dia: sem ele a ordem fica instável
+    // e, com `take`, itens podem repetir ou sumir entre as páginas.
+    orderBy: [{ dataLancamento: "desc" }, { id: "desc" }],
     ...(limite && { take: limite }),
   });
 }
 
-export async function Listar_recorrencias(limite?: number) {
+export async function Listar_recorrencias(limite?: number, tipo?: string) {
   const usuarioId = await usuarioAutenticado();
 
   return await prisma.recorrencia.findMany({
-    where: { usuarioId },
+    where: { usuarioId, ...filtroTipo(tipo) },
     include: {
       categoria: true,
       contaFinanceira: true,
     },
-    orderBy: { vencimento: "asc" },
+    // Mais recentes primeiro (antes era por vencimento crescente)
+    orderBy: [{ criadoEm: "desc" }, { id: "desc" }],
     ...(limite && { take: limite }),
   });
 }
