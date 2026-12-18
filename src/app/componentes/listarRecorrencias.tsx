@@ -1,7 +1,9 @@
 import { Listar_recorrencias } from "@/app/actions/lancamento";
+import Link from "next/link";
 import styles from "@/app/styles/listagem.module.css";
 import { formatarData } from "../lib/formatarData";
 import BotaoPausarRecorrencia from "@/app/lancamento/componentes/botaoPausarRecorrencia";
+import BotaoExcluirRecorrencia from "@/app/lancamento/componentes/botaoExcluirRecorrencia";
 
 export default async function ListarRecorrencias() {
   const recorrencias = await Listar_recorrencias();
@@ -31,10 +33,7 @@ export default async function ListarRecorrencias() {
           <tbody>
             {recorrencias.length === 0 ? (
               <tr>
-                <td
-                  colSpan={6}
-                  className={styles.empty}
-                >
+                <td colSpan={6} className={styles.empty}>
                   Nenhuma recorrência cadastrada.
                 </td>
               </tr>
@@ -42,47 +41,44 @@ export default async function ListarRecorrencias() {
               recorrencias.map((recorrencia) => (
                 <tr key={recorrencia.id}>
                   <td>
-                    <strong>
-                      {recorrencia.descricao}
-                    </strong>
+                    <strong>{recorrencia.descricao}</strong>
                   </td>
 
-                  <td>
-                    R${" "}
-                    {Number(
-                      recorrencia.valor
-                    ).toFixed(2)}
-                  </td>
+                  <td>R$ {Number(recorrencia.valor).toFixed(2)}</td>
+
+                  <td>{recorrencia.periodicidade}</td>
+
+                  <td>{formatarData(recorrencia.vencimento)}</td>
+
+                  <td>{recorrencia.ativo ? "Ativa" : "Pausada"}</td>
 
                   <td>
-                    {recorrencia.periodicidade}
-                  </td>
+                    <div className={styles.actions}>
 
-                  <td>
-                  {formatarData(recorrencia.vencimento)}
-                  </td>
+                      <BotaoPausarRecorrencia
+                        recorrenciaId={recorrencia.id}
+                        acao={recorrencia.ativo ? "pausar" : "ativar"}
+                        className={
+                          recorrencia.ativo
+                            ? styles.deleteButton
+                            : styles.editButton
+                        }
+                      />
 
-                  <td>
-                    {recorrencia.ativo
-                      ? "Ativa"
-                      : "Pausada"}
-                  </td>
-
-                  <td>
-                    <div className={styles.acoes}>
-                      {recorrencia.ativo ? (
-                        <BotaoPausarRecorrencia
-                          recorrenciaId={recorrencia.id}
-                          acao="pausar"
-                          className={styles.deleteButton}
-                        />
-                      ) : (
-                        <BotaoPausarRecorrencia
-                          recorrenciaId={recorrencia.id}
-                          acao="ativar"
+                    {recorrencia.lancamentoId !== null && (
+                        <Link
+                          href={`/lancamento/${recorrencia.lancamentoId}`}
                           className={styles.editButton}
-                        />
+                        >
+                          Editar
+                        </Link>
                       )}
+
+                      <BotaoExcluirRecorrencia
+                        recorrenciaId={recorrencia.id}
+                        descricao={recorrencia.descricao}
+                        className={styles.deleteButton}
+                      />
                     </div>
                   </td>
                 </tr>
