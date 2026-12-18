@@ -691,18 +691,40 @@ export async function Listar_lancamento(limite?: number, tipo?: string) {
 }
 
 export async function Listar_recorrencias(limite?: number, tipo?: string) {
-  const usuarioId = await usuarioAutenticado();
+  const usuarioId = await exigirUsuarioId();
 
-  return await prisma.recorrencia.findMany({
+  const recorrencias = await prisma.recorrencia.findMany({
     where: { usuarioId, ...filtroTipo(tipo) },
     include: {
       categoria: true,
       contaFinanceira: true,
     },
-    // Mais recentes primeiro (antes era por vencimento crescente)
+    // Mais recentes primeiro
     orderBy: [{ criadoEm: "desc" }, { id: "desc" }],
     ...(limite && { take: limite }),
   });
+
+  // Cobrança mais recente de cada recorrência (mesmo critério do
+  // Processar_recorrencias): é a que a edição altera e sincroniza com o modelo
+  const ocorrencias = await prisma.lancamento.findMany({
+    where: {
+      usuarioId,
+      origem: OrigemLancamento.RECORRENCIA,
+      recorrenciaId: { in: recorrencias.map((r) => r.id) },
+    },
+    orderBy: [{ dataVencimento: "desc" }, { id: "desc" }],
+    distinct: ["recorrenciaId"],
+    select: { id: true, recorrenciaId: true },
+  });
+
+  const maisRecente = new Map(
+    ocorrencias.map((o) => [o.recorrenciaId, o.id])
+  );
+
+  return recorrencias.map((recorrencia) => ({
+    ...recorrencia,
+    lancamentoId: maisRecente.get(recorrencia.id) ?? null,
+  }));
 }
 
 export async function Excluir_lancamento(id: number): Promise<ResultadoAcao> {
@@ -977,6 +999,35 @@ export async function Pausar_recorrencia(id: number): Promise<ResultadoAcao> {
 
 export async function Ativar_recorrencia(id: number): Promise<ResultadoAcao> {
   return definirRecorrenciaAtiva(id, true);
+}
+export async function Excluir_recorrencia(id: number): Promise<ResultadoAcao> {
+  const usuarioId = await exigirUsuarioId();
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      // Mantém o histórico: as cobranças já geradas ficam sem vínculo
+      await tx.lancamento.updateMany({
+        where: { recorrenciaId: id, usuarioId },
+        data: { recorrenciaId: null },
+      });
+
+      const { count } = await tx.recorrencia.deleteMany({
+        where: { id, usuarioId },
+      });
+
+      // Lança dentro da transação: desfaz o desvínculo acima
+      if (count === 0) {
+        throw new ErroNegocio("Recorrência não encontrada.");
+      }
+    });
+  } catch (e) {
+    if (e instanceof ErroNegocio) return { erro: e.message };
+    throw e;
+  }
+
+  revalidarTelas();
+
+  return {};
 }
 
 export async function Processar_recorrencias() {
