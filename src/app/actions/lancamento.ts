@@ -142,6 +142,13 @@ function somarDias(data: Date, dias: number): Date {
   return resultado;
 }
 
+function contaDoSaldo(l: {
+  contaPagamentoId: number | null;
+  contaFinanceiraId: number | null;
+}) {
+  return l.contaPagamentoId ?? l.contaFinanceiraId;
+}
+
 // Soma meses mantendo o dia, limitado ao último dia do mês de destino
 // (31/01 + 1 mês = 28/02, e não 03/03). Tudo em UTC.
 function somarMeses(dataBase: Date, meses: number): Date {
@@ -379,7 +386,8 @@ async function marcarParcelaPaga(
   tx: Tx,
   parcelaId: number,
   lancamentoId: number,
-  dataPagamento: Date
+  dataPagamento: Date,
+  contaPagamentoId?: number
 ): Promise<boolean> {
   const { count } = await tx.parcela.updateMany({
     where: {
@@ -390,6 +398,7 @@ async function marcarParcelaPaga(
     data: {
       status: StatusParcela.PAGO,
       dataPagamento,
+      ...(contaPagamentoId !== undefined && { contaPagamentoId }),
     },
   });
 
@@ -398,11 +407,7 @@ async function marcarParcelaPaga(
 
 // Recalcula o lançamento pai a partir das parcelas.
 // contaFinanceiraId só é gravado quando informado.
-async function atualizarLancamentoPai(
-  tx: Tx,
-  lancamentoId: number,
-  contaFinanceiraId?: number
-) {
+async function atualizarLancamentoPai(tx: Tx, lancamentoId: number) {
   const [parcelasPendentes, parcelasPagas] = await Promise.all([
     tx.parcela.count({
       where: { lancamentoId, status: StatusParcela.PENDENTE },
@@ -421,7 +426,6 @@ async function atualizarLancamentoPai(
       valorPago: Number(parcelasPagas._sum.valorParcela ?? 0),
       status: quitado ? StatusLancamento.PAGO : StatusLancamento.PENDENTE,
       dataPagamento: quitado ? new Date() : null,
-      ...(contaFinanceiraId !== undefined && { contaFinanceiraId }),
     },
   });
 }
@@ -744,10 +748,13 @@ export async function Excluir_lancamento(id: number): Promise<ResultadoAcao> {
         where: { lancamentoId: lancamento.id },
       });
 
+      // Conta que teve o saldo movimentado (a de pagamento, se houver)
+      const contaSaldoId = contaDoSaldo(lancamento);
+
       // mesma condição usada ao criar (movimentaAgora)
       const movimentouSaldo =
         lancamento.status === StatusLancamento.PAGO &&
-        lancamento.contaFinanceiraId !== null &&
+        contaSaldoId !== null &&
         (lancamento.tipo === TipoLancamento.ENTRADA || quantidadeParcelas <= 1);
 
       if (movimentouSaldo) {
@@ -759,7 +766,7 @@ export async function Excluir_lancamento(id: number): Promise<ResultadoAcao> {
         await ajustarSaldo(
           tx,
           usuarioId,
-          { id: lancamento.contaFinanceiraId! },
+          { id: contaSaldoId! },
           ehEntrada ? -centavos : centavos,
           {
             exigirAtiva: false,
@@ -851,9 +858,14 @@ export async function Editar_lancamento(
         );
       }
 
+      // Conta que recebe o ajuste de saldo: a que pagou (fatura), se houver;
+      // senão a conta da cobrança
+      const contaSaldoId =
+        lancamento.contaPagamentoId ?? dados.contaFinanceiraId;
+
       const conta =
-        dados.contaFinanceiraId !== null
-          ? await obterConta(tx, usuarioId, dados.contaFinanceiraId, false)
+        contaSaldoId !== null
+          ? await obterConta(tx, usuarioId, contaSaldoId, false)
           : null;
 
       await validarVinculos(tx, usuarioId, dados);
@@ -862,7 +874,7 @@ export async function Editar_lancamento(
       const efeitoAntigo = efeitoNoSaldo({
         tipo: lancamento.tipo,
         valorPago: Number(lancamento.valorPago),
-        contaFinanceiraId: lancamento.contaFinanceiraId,
+        contaFinanceiraId: contaDoSaldo(lancamento),
       });
 
       // 2. Sincroniza as parcelas e obtém o valor realmente pago
@@ -876,7 +888,7 @@ export async function Editar_lancamento(
       const efeitoNovo = efeitoNoSaldo({
         tipo: dados.tipo,
         valorPago: resultadoParcelas.valorPago,
-        contaFinanceiraId: dados.contaFinanceiraId,
+        contaFinanceiraId: contaSaldoId,
       });
 
       // 4. Diferença em centavos
@@ -2008,7 +2020,8 @@ async function executarPagamentosFatura(
           valorPago: valorFinal,
           status: StatusLancamento.PAGO,
           dataPagamento: agora,
-          contaFinanceiraId: conta.id,
+          // A conta de origem (cartão) permanece; aqui entra quem pagou
+          contaPagamentoId: conta.id,
         },
       });
 
@@ -2026,7 +2039,8 @@ async function executarPagamentosFatura(
       tx,
       pagamento.parcelaId,
       pagamento.lancamentoId,
-      agora
+      agora,
+      conta.id
     );
 
     if (!marcada) {
@@ -2040,7 +2054,7 @@ async function executarPagamentosFatura(
 
   // Recalcula cada lançamento pai uma única vez
   for (const lancamentoId of lancamentosParceladosAtualizar) {
-    await atualizarLancamentoPai(tx, lancamentoId, conta.id);
+    await atualizarLancamentoPai(tx, lancamentoId);
   }
 
   // Saldo atualizado direto do banco, não de uma leitura antiga
