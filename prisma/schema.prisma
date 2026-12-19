@@ -53,6 +53,7 @@ model Lancamento {
   periodicidade      Periodicidade?
   quantidadeParcelas Int              @default(1)
   contaFinanceiraId  Int?
+  contaPagamentoId   Int?
   usuarioId          Int
   categoriaId        Int?
   criadoEm           DateTime         @default(now())
@@ -61,7 +62,8 @@ model Lancamento {
   recorrenciaId      Int?
   dataPagamento      DateTime?
   categoria          Categoria?       @relation(fields: [categoriaId], references: [id])
-  contaFinanceira    ContaFinanceira? @relation(fields: [contaFinanceiraId], references: [id])
+  contaFinanceira    ContaFinanceira? @relation("ContaOrigem", fields: [contaFinanceiraId], references: [id])
+  contaPagamento     ContaFinanceira? @relation("ContaPagamento", fields: [contaPagamentoId], references: [id])
   participante       Participante?    @relation(fields: [participanteId], references: [id])
   recorrencia        Recorrencia?     @relation(fields: [recorrenciaId], references: [id])
   usuario            Usuario          @relation(fields: [usuarioId], references: [id])
@@ -73,24 +75,28 @@ model Lancamento {
   @@index([status])
   @@index([dataLancamento])
   @@index([categoriaId])
+  @@index([contaPagamentoId])
   @@map("lancamento")
 }
 
 model Parcela {
-  id            Int              @id @default(autoincrement())
-  lancamentoId  Int
-  numeroParcela Int
-  valorParcela  Decimal          @db.Decimal(10, 2)
-  vencimento    DateTime
-  status        StatusParcela
-  dataPagamento DateTime?
-  criadoEm      DateTime         @default(now())
-  atualizadoEm  DateTime         @updatedAt
-  lancamento    Lancamento       @relation(fields: [lancamentoId], references: [id])
+  id               Int              @id @default(autoincrement())
+  lancamentoId     Int
+  numeroParcela    Int
+  valorParcela     Decimal          @db.Decimal(10, 2)
+  vencimento       DateTime
+  status           StatusParcela
+  dataPagamento    DateTime?
+  contaPagamentoId Int?
+  criadoEm         DateTime         @default(now())
+  atualizadoEm     DateTime         @updatedAt
+  lancamento       Lancamento       @relation(fields: [lancamentoId], references: [id])
+  contaPagamento   ContaFinanceira? @relation("ContaPagamentoParcela", fields: [contaPagamentoId], references: [id])
 
   @@index([lancamentoId])
   @@index([status])
   @@index([vencimento])
+  @@index([contaPagamentoId])
   @@map("parcela")
 }
 
@@ -112,21 +118,23 @@ model Participante {
 }
 
 model ContaFinanceira {
-  id           Int           @id @default(autoincrement())
-  nome         String
-  descricao    String?
-  saldo        Decimal       @default(0) @db.Decimal(10, 2)
-  objetivo     Decimal?      @db.Decimal(10, 2)
-  cartaoCredito Boolean @default(false)
-  diaFechamento Int? 
-  diaVencimento Int?
-  usuarioId    Int
-  criadoEm     DateTime      @default(now())
-  atualizadoEm DateTime      @updatedAt
-  ativo        Boolean       @default(true)
-  usuario      Usuario       @relation(fields: [usuarioId], references: [id])
-  lancamentos  Lancamento[]
-  recorrencias Recorrencia[]
+  id               Int           @id @default(autoincrement())
+  nome             String
+  descricao        String?
+  saldo            Decimal       @default(0) @db.Decimal(10, 2)
+  objetivo         Decimal?      @db.Decimal(10, 2)
+  cartaoCredito    Boolean       @default(false)
+  diaFechamento    Int?
+  diaVencimento    Int?
+  usuarioId        Int
+  criadoEm         DateTime      @default(now())
+  atualizadoEm     DateTime      @updatedAt
+  ativo            Boolean       @default(true)
+  usuario          Usuario       @relation(fields: [usuarioId], references: [id])
+  lancamentos      Lancamento[]  @relation("ContaOrigem")
+  lancamentosPagos Lancamento[]  @relation("ContaPagamento")
+  parcelasPagas    Parcela[]     @relation("ContaPagamentoParcela")
+  recorrencias     Recorrencia[]
 
   @@index([usuarioId])
   @@map("conta_financeira")
