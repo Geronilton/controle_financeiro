@@ -54,6 +54,25 @@ export default async function FaturaParticipante({
 
   const faturaPaga = temLancamentos && !temPendencias;
 
+  const moeda = (valor: number) =>
+    `R$ ${valor.toLocaleString("pt-BR", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })}`;
+
+  // Pago = total − pendente (arredondado em centavos)
+  const totalPago = Math.max(
+    Math.round((fatura.total - fatura.totalPendente) * 100) / 100,
+    0
+  );
+
+  const percentualPago =
+    fatura.total > 0
+      ? Math.min(Math.round((totalPago / fatura.total) * 100), 100)
+      : 0;
+
+  const quitada = fatura.total > 0 && fatura.totalPendente === 0;
+
   // Data em UTC para não deslocar o mês no fuso local
   const nomeMes = new Date(Date.UTC(ano, mes - 1, 1)).toLocaleDateString(
     "pt-BR",
@@ -92,16 +111,39 @@ export default async function FaturaParticipante({
           </div>
         )}
 
-        <div className={styles.total}>
-          <span>Total</span>
+        <div className={styles.resumo}>
+          <div
+            className={`${styles.pendenteDestaque} ${quitada ? styles.quitado : ""}`}
+          >
+            <span>Pendente</span>
+            <strong>{moeda(fatura.totalPendente)}</strong>
+          </div>
 
-          <strong>
-            R${" "}
-            {fatura.totalPendente.toLocaleString("pt-BR", {
-              minimumFractionDigits: 2,
-              maximumFractionDigits: 2,
-            })}
-          </strong>
+          <div
+            className={styles.progresso}
+            role="progressbar"
+            aria-label="Percentual pago da fatura"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={percentualPago}
+          >
+            <div
+              className={styles.progressoPreenchido}
+              style={{ width: `${percentualPago}%` }}
+            />
+          </div>
+
+          <div className={styles.detalhes}>
+            <div>
+              <span>Pago</span>
+              <strong>{moeda(totalPago)}</strong>
+            </div>
+
+            <div>
+              <span>Dívida total</span>
+              <strong>{moeda(fatura.total)}</strong>
+            </div>
+          </div>
         </div>
 
         <FaturaPagamento

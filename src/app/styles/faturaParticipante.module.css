@@ -234,6 +234,81 @@
   gap: 3px;
 }
 
+.resumo {
+  padding: 8px 20px 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.pendenteDestaque {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.pendenteDestaque span {
+  color: var(--mireis-texto-suave);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.pendenteDestaque strong {
+  margin-top: 4px;
+  color: var(--mireis-grafite);
+  font-size: 30px;
+  line-height: 1.1;
+}
+
+.quitado strong {
+  color: var(--mireis-verde);
+}
+
+.progresso {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--mireis-borda-suave);
+  overflow: hidden;
+}
+
+.progressoPreenchido {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--mireis-verde);
+  transition: width 0.3s ease;
+}
+
+.detalhes {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.detalhes div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.detalhes div:last-child {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.detalhes span {
+  color: var(--mireis-texto-suave);
+  font-size: 11px;
+}
+
+.detalhes strong {
+  color: var(--mireis-texto);
+  font-size: 14px;
+}
+
 @media (max-width: 600px) {
   .formPagamento {
     flex-direction: column;
